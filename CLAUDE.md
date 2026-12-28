@@ -250,7 +250,6 @@ app → modules (vía index.ts) → shared
    |---|---|---|---|
    | `/coins/markets` | 600 s | el catálogo entero | 4.320/mes (43 %) |
    | `/coins/markets?category=…` | 3.600 s | un preset, por categoría | 720/mes cada uno |
-   | `/coins/markets?ids=…` | 24 h | un token que el listado no trae | 1 por token de cola larga |
    | `/coins/{id}/tickers` | 7 días | **por token** | ~1.071/mes (11 %) |
    | `/coins/{id}/market_chart?days=30` | 24 h | **por token** | según tráfico, ver abajo |
    | `/exchange_rates` | 6 h | **todas las monedas y todos los tokens** | 120/mes (1 %) |

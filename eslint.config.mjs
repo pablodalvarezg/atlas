@@ -89,6 +89,17 @@ const eslintConfig = defineConfig([
       "boundaries/no-unknown-files": "error",
     },
   },
+  {
+    // The wrapper turns prefetch off, and each prefetch can cost an ISR write.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/shared/ui/Link.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { name: "next/link", message: "Use Link from @shared/ui/Link." },
+      ],
+    },
+  },
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",

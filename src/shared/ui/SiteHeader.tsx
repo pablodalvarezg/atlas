@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@shared/ui/Link";
 
 import { Logo } from "@shared/ui/Logo";
 import { SiteNav } from "@shared/ui/SiteNav";

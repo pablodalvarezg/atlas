@@ -7,6 +7,7 @@ import {
   toToken,
 } from "@modules/catalog/data/coingecko-schema";
 import { findToken } from "@modules/catalog/domain/listing";
+import { PRESETS } from "@modules/catalog/domain/presets";
 import type { Token } from "@modules/catalog/domain/token";
 import { env } from "@shared/config/env";
 
@@ -25,11 +26,9 @@ type MarketsQuery = {
   readonly perPage: number;
   /** A CoinGecko category id, or undefined for the whole market. */
   readonly category?: string;
-  /** A single coin id, for resolving a token the listing does not carry. */
-  readonly ids?: string;
 };
 
-function buildUrl({ perPage, category, ids }: MarketsQuery): URL {
+function buildUrl({ perPage, category }: MarketsQuery): URL {
   const url = new URL(MARKETS_ENDPOINT);
 
   url.searchParams.set("vs_currency", "usd");
@@ -41,7 +40,6 @@ function buildUrl({ perPage, category, ids }: MarketsQuery): URL {
   // A category is a different upstream URL, so it is a cache entry -- and a
   // credit -- of its own. That is why presets revalidate far more slowly.
   if (category !== undefined) url.searchParams.set("category", category);
-  if (ids !== undefined) url.searchParams.set("ids", ids);
   // The sparkline rides along on this same call; fetching it separately would
   // double the cost of the one request the whole catalogue depends on.
   url.searchParams.set("sparkline", "true");
@@ -160,30 +158,21 @@ export async function fetchCategoryTokens(
   );
 }
 
-/*
- * One token by id, for the ones the listing does not carry.
+/**
+ * One token by id, from the lists Atlas already caches: the catalogue, then the
+ * presets, which link to tokens outside the top ATLAS_TOKEN_COUNT.
  *
- * A preset links to tokens outside the top ATLAS_TOKEN_COUNT, and so does any
- * bookmark from when the ranking was different. Resolving those against the
- * listing alone left the links dead — measured at 36 of them in development.
- *
- * Same endpoint, same schema, same mapper as the catalogue: `ids=` filters
- * /coins/markets to one coin. It is a credit, but only for a token nobody
- * listed, cached for a day and shared by everyone who opens that page.
+ * An id in none of them is a 404 and never its own upstream call. It used to be
+ * one, so every made-up /token/x spent a credit and a crawler could drain the
+ * month. The price is that a token that drops out of every list stops resolving.
  */
-const SINGLE_TOKEN_REVALIDATE_SECONDS = 86_400;
-
 export async function fetchTokenById(id: string): Promise<Token | null> {
-  // The listing first, because it is already cached and costs nothing. Only a
-  // token nobody listed reaches the second call.
   const listed = findToken(await fetchTokens(), id);
   if (listed !== undefined) return listed;
 
-  const tokens = await fetchMarkets(
-    { perPage: 1, ids: id },
-    SINGLE_TOKEN_REVALIDATE_SECONDS,
-    `catalog-token-${id}`,
+  const presets = await Promise.all(
+    PRESETS.map((preset) => fetchCategoryTokens(preset.categoryId)),
   );
 
-  return tokens[0] ?? null;
+  return findToken(presets.flat(), id) ?? null;
 }

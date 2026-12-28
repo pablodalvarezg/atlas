@@ -150,6 +150,12 @@ Caching is three layers, and it is half the project:
 3. **Edge** — Next emits `s-maxage` and `stale-while-revalidate` on ISR routes,
    so nobody waits for a regeneration.
 
+Links do not prefetch: `shared/ui/Link.tsx` turns it off and ESLint forbids
+`next/link` elsewhere. A prefetch hits an ISR page, and a page past its window is
+regenerated and written again, so scrolling the catalogue could rewrite hundreds
+of token pages nobody opened. Vercel's Hobby plan includes 200,000 ISR write
+units a month, at 8 KB each.
+
 Every chosen value carries a comment explaining why.
 See [ADR 0001](docs/adr/0001-isr-over-static-export.md) for why this is ISR and
 not a static export.
