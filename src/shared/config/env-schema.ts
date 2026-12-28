@@ -48,15 +48,19 @@ const envSchema = z.object({
   ),
 
   /*
-   * This one is what actually spends the quota, so 600 s is the chosen value in
-   * every environment: 4,320 calls/month, 43% of the cap. 300 s was considered
-   * and dropped — 8,640 calls is 86%, and with per-token detail calls on top it
-   * leaves about one CI build of headroom a month. Both figures are ceilings
-   * rather than forecasts, since ISR revalidates on request and an untrafficked
-   * page costs nothing. Floor is 60 s: the Demo plan's data is no fresher.
+   * How often the listing refreshes: three hours, 240 calls a month.
+   *
+   * It was 600 s until 2026-12-28, sized against CoinGecko's quota alone (4,320
+   * calls, 43%). The limit that broke was Vercel's: 200,000 ISR write units a
+   * month at 8 KB each, and one regeneration of the 250-token listing writes up
+   * to 456. Every ten minutes that is a ceiling near 2 million; every three
+   * hours, about 109,000. Floor is 60 s: the Demo plan's data is no fresher.
+   *
+   * The routes repeat this value as a literal, because Next requires `revalidate`
+   * to be static. A lower value here wins: a page follows its shortest window.
    */
   ATLAS_LISTING_REVALIDATE_SECONDS: blankAsUnset(
-    z.coerce.number().int().min(60).default(600),
+    z.coerce.number().int().min(60).default(10_800),
   ),
 });
 

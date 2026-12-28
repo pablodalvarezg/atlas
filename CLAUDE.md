@@ -198,26 +198,27 @@ app → modules (vía index.ts) → shared
      monedas o 250. Bajar la cantidad de tokens no ahorra créditos del listado:
      ahorra las llamadas de **detalle**, que son una por token, más tiempo de
      build y peso de payload. No confundir las dos cosas.
-   - **El que gasta es el intervalo.** 600 s son 4.320/mes (43 % del cupo). Se
-     evaluó 300 s y se descartó: 8.640 es el 86 %, y con el detalle por token
-     queda ~97 %, o sea ~1 build de aire al mes. Los dos números son **techos, no
+   - **El que gasta es el intervalo.** 3 h son 240/mes (2 % del cupo). Eran 600 s
+     (4.320, el 43 %) hasta el 2026-12-28, cuando se agotó otro límite: las **ISR
+     Writes de Vercel**, 200.000 unidades de 8 KB al mes en Hobby. Regenerar el
+     listado de 250 tokens escribe hasta 456. Son **techos, no
      pronósticos**: ISR revalida *cuando entra un request*, así que una página sin
      tráfico no gasta nada.
 
-   **Presupuesto vigente** (decidido por Pablo el 2026-09-28), en
+   **Presupuesto vigente** (intervalos decididos por Pablo el 2026-12-28), en
    `shared/config/env.ts`, validado con Zod y con techo de 250 y piso de 60 s:
 
    | | `ATLAS_TOKEN_COUNT` | `ATLAS_LISTING_REVALIDATE_SECONDS` |
    |---|---|---|
-   | Default (dev y CI) | 10 | 600 |
-   | Producción, seteado en Vercel | 250 | 600 (el default: no hace falta setearlo) |
+   | Default (dev y CI) | 10 | 10800 |
+   | Producción, seteado en Vercel | 250 | 10800 (el default: no hace falta setearlo) |
 
    El intervalo es el mismo en todos los entornos, así que **pasar a producción es
    una sola variable**. Los defaults son los de desarrollo a propósito: así un
    build de CI no gasta 250 llamadas de detalle por accidente.
 
-   Con esto el comprometido es ~54 % (~5.400/mes) y quedan ~4.600 libres, unos 18
-   builds que prerendericen fichas. **El techo lo pone CI, no la revalidación.**
+   Con esto el comprometido es ~16 % (~1.550/mes) y el resto queda para los gráficos
+   de las fichas, que escalan con las visitas, y para los builds.
    Si aprieta, el orden es: primero cuántas fichas se prerenderizan
    —`dynamicParams` deja que el resto se genere on demand—, después se alarga el
    detalle por token, y la frescura del listado al final, porque es la que se ve.
@@ -228,8 +229,8 @@ app → modules (vía index.ts) → shared
 
    **Venues ("dónde comprarlo"), resuelto el 2026-09-29.** `/coins/{id}/tickers`,
    una llamada por token, revalidando cada **7 días**: a 250 tokens son
-   ~1.071/mes (11 % del cupo). Diario serían 7.500 y no entran al lado del
-   listado.
+   ~1.071/mes (11 % del cupo). Diario serían 7.500 y dejarían poco para
+   los gráficos.
 
    Y de ahí sale una tercera perilla, `ATLAS_PRERENDERED_TOKEN_COUNT`, porque
    **cada ficha prerenderizada gasta dos créditos en el build**. Medido: un build
@@ -242,14 +243,14 @@ app → modules (vía index.ts) → shared
    |---|---|---|
    | `ATLAS_TOKEN_COUNT` | 10 | 250 |
    | `ATLAS_PRERENDERED_TOKEN_COUNT` | 10 | a elegir según cuántos builds al mes |
-   | `ATLAS_LISTING_REVALIDATE_SECONDS` | 600 | 600 |
+   | `ATLAS_LISTING_REVALIDATE_SECONDS` | 10800 | 10800 |
 
    **Las cinco llamadas que hace Atlas**, con su intervalo y su porqué:
 
    | Endpoint | Revalidate | Alcance | Costo a 250 tokens |
    |---|---|---|---|
-   | `/coins/markets` | 600 s | el catálogo entero | 4.320/mes (43 %) |
-   | `/coins/markets?category=…` | 3.600 s | un preset, por categoría | 720/mes cada uno |
+   | `/coins/markets` | 3 h | el catálogo entero | 240/mes (2 %) |
+   | `/coins/markets?category=…` | 12 h | un preset, por categoría | 60/mes cada uno |
    | `/coins/{id}/tickers` | 7 días | **por token** | ~1.071/mes (11 %) |
    | `/coins/{id}/market_chart?days=30` | 24 h | **por token** | según tráfico, ver abajo |
    | `/exchange_rates` | 6 h | **todas las monedas y todos los tokens** | 120/mes (1 %) |
@@ -287,7 +288,7 @@ La API key va en el env, validada con Zod en `shared/config/env.ts`. Nunca
 Tres capas, de adentro hacia afuera:
 
 - **Upstream:** cada `fetch` a CoinGecko con su propia `revalidate`. El precio y el nombre de un token no vencen al mismo tiempo.
-- **Página:** `revalidate` por ruta. El listado más seguido que una ficha.
+- **Página:** `revalidate` por ruta. El listado y las fichas cada 3 h, las categorías cada 12 h.
 - **Borde:** cabeceras con `stale-while-revalidate`, para que nadie espere una regeneración.
 
 Que las tres estén bien puestas es lo que el case study va a contar, así que

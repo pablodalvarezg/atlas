@@ -22,8 +22,11 @@ import { site } from "@shared/config/site";
  * and the page body all read the same cached listing call. The venues do: one
  * /coins/{id}/tickers call per token, which is why how many pages get
  * prerendered is a budget decision rather than a build-time one.
+ *
+ * Three hours, like the listing fetch it reads: every regeneration with a new
+ * price is an ISR write.
  */
-export const revalidate = 600;
+export const revalidate = 10_800;
 
 /*
  * A token the build did not prerender still renders, on first request, and is

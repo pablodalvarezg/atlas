@@ -29,7 +29,7 @@ const HISTORY_DAYS = 30;
  * the cap; an hourly refresh would be 14,400 and would not fit.
  *
  * The chart can afford to be a day old because it is not the fresh number: the
- * price above it comes from the listing and is at most ten minutes behind. The
+ * price above it comes from the listing and is refreshed every three hours. The
  * series is cut at the last complete day so the chart says as much.
  */
 const HISTORY_REVALIDATE_SECONDS = 86_400;

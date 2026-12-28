@@ -77,11 +77,9 @@ async function requestMarkets(
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     next: {
       /*
-       * 600 s: 4,320 calls a month, 43% of the Demo plan's cap. Anything under
-       * 60 s buys nothing because upstream data is not fresher than that, and
-       * 300 s would take 86% of the quota and leave roughly one CI build of
-       * headroom. A ceiling rather than a forecast — ISR only revalidates when a
-       * request arrives.
+       * Three hours for the listing, twelve for a preset. The Vercel ISR write
+       * allowance sets this, not CoinGecko's quota: see env-schema.ts. ISR only
+       * revalidates when a request arrives, so these are ceilings.
        */
       revalidate,
       // Named so phase 2's scheduled ingest can invalidate one without the rest.
@@ -103,7 +101,7 @@ async function fetchMarkets(
    * 10,000, which is worth it because the alternative is a failed deploy of an
    * unrelated change. A real outage still fails the build, and that is the
    * intended behaviour — shipping an empty catalogue that then sits in the edge
-   * cache for ten minutes is worse than not shipping.
+   * cache for hours is worse than not shipping.
    */
   if (!response.ok && isWorthRetrying(response.status)) {
     await wait(RETRY_DELAY_MS);
@@ -142,11 +140,11 @@ export async function fetchTokens(): Promise<Token[]> {
  * A preset: the top tokens of one CoinGecko category, as many as the listing.
  *
  * Every category is a distinct upstream URL, so it is a distinct cache entry and
- * a distinct credit. An hour rather than ten minutes because a category's top
- * page does not reshuffle in ten minutes: 720 calls a month each, against the
- * 4,320 the main listing spends.
+ * a distinct credit. Twelve hours because a category's top
+ * page reshuffles slowly and each regeneration rewrites a page as heavy as the
+ * listing: 60 calls a month each, against the listing's 240.
  */
-const PRESET_REVALIDATE_SECONDS = 3_600;
+const PRESET_REVALIDATE_SECONDS = 43_200;
 
 export async function fetchCategoryTokens(
   categoryId: string,

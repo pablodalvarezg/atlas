@@ -15,7 +15,7 @@ import { env } from "@shared/config/env";
  * Unlike the catalogue, this is one call per token — the expensive shape. The
  * arithmetic that makes it affordable: 250 tokens revalidated weekly is
  * 250 × 30/7 ≈ 1,071 calls a month, about 11% of the 10,000 credit cap. Daily
- * would be 7,500 and would not fit beside the listing's 4,320.
+ * would be 7,500 and would leave little for the price charts.
  *
  * Venues move far more slowly than prices, so a week is not a compromise here.
  */

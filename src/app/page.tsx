@@ -11,10 +11,10 @@ import { site } from "@shared/config/site";
  * the edge cache. Refined views live at /search instead, so the URL that gets
  * indexed and receives most of the traffic stays prerendered.
  *
- * 600 s matches the upstream fetch's window, so the page never outlives the
+ * Three hours matches the upstream fetch's window, so the page never outlives the
  * data inside it.
  */
-export const revalidate = 600;
+export const revalidate = 10_800;
 
 export default async function CatalogPage() {
   const tokens = await fetchTokens();

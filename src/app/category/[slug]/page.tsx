@@ -11,10 +11,10 @@ import {
 
 /*
  * Prerendered like `/`: a preset reads no searchParams, so it keeps the edge
- * cache. The upstream call behind it revalidates hourly rather than every ten
- * minutes — see the repository for why a category's top page can afford that.
+ * cache. The upstream call behind it revalidates every twelve hours rather than
+ * three — see the repository for why a category's top page can afford that.
  */
-export const revalidate = 3600;
+export const revalidate = 43_200;
 
 /** Only the presets Atlas defines. An unknown slug is a 404, not a fetch. */
 export const dynamicParams = false;

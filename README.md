@@ -52,8 +52,8 @@ Atlas makes five calls in all, each with its own lifetime:
 
 | Endpoint                           | Revalidate | Scope                           | Cost at 250 tokens  |
 | ---------------------------------- | ---------- | ------------------------------- | ------------------- |
-| `/coins/markets`                   | 600 s      | the whole catalogue             | 4,320/mo (43%)      |
-| `/coins/markets?category=…`        | 1 h        | one preset each                 | 720/mo each         |
+| `/coins/markets`                   | 3 h        | the whole catalogue             | 240/mo (2%)         |
+| `/coins/markets?category=…`        | 12 h       | one preset each                 | 60/mo each          |
 | `/coins/{id}/tickers`              | 7 days     | **per token**                   | ~1,071/mo (11%)     |
 | `/coins/{id}/market_chart?days=30` | 24 h       | **per token**                   | scales with traffic |
 | `/exchange_rates`                  | 6 h        | **every currency, every token** | 120/mo (1%)         |
@@ -86,14 +86,15 @@ follow:
 - **`per_page` does not change the price.** One call costs one credit whether it
   returns 10 coins or 250. Listing fewer tokens saves per-token _detail_ calls —
   one each — plus build time and payload weight, not listing credits.
-- **The interval is what spends.** 600 s is 4,320 calls/month, 43% of the cap.
-  300 s was considered and dropped: 8,640 is 86%, and detail calls on top of that
-  leave about one CI build of headroom a month. Both are ceilings, not forecasts —
+- **The interval is what spends.** Three hours is 240 calls/month. It was 600 s
+  (4,320 calls, 43%) until Vercel's ISR write allowance ran out: one regeneration
+  of the 250-token listing writes up to 456 units of 8 KB, and Hobby includes
+  200,000 a month. These are ceilings, not forecasts —
   ISR revalidates when a request comes in, so a page nobody visits costs nothing.
 
 - **Where-to-buy is the one per-token call.** `/coins/{id}/tickers`, revalidated
   weekly: ~1,071 calls a month at 250 tokens, 11% of the cap. Daily would be
-  7,500 and would not fit beside the listing.
+  7,500 and would leave little for the price charts.
 - **Every prerendered token page spends one of those at build time.** Measured: a
   build with 10 prerendered pages makes 24 calls: four fixed — the listing, two
   categories and the rates — and **two per page**, tickers and price history.
@@ -106,7 +107,7 @@ Three environment variables hold the budget, validated in
 | ---------------------------------- | ---------- | ---------- | ---------------------------------------------------------------- |
 | `ATLAS_TOKEN_COUNT`                | 10         | 250        | How many tokens the catalogue lists. Free — one call either way. |
 | `ATLAS_PRERENDERED_TOKEN_COUNT`    | 10         | your call  | How many token pages the build prerenders. **One credit each.**  |
-| `ATLAS_LISTING_REVALIDATE_SECONDS` | 600        | 600        | How often the listing refreshes. The default everywhere.         |
+| `ATLAS_LISTING_REVALIDATE_SECONDS` | 10800      | 10800      | How often the listing refreshes. The default everywhere.         |
 
 The defaults are the development ones on purpose, so a CI build cannot quietly
 spend 250 credits. Lowering the prerender count never breaks a page:
@@ -146,7 +147,8 @@ Caching is three layers, and it is half the project:
 
 1. **Upstream** — each `fetch` carries its own `revalidate`. A token's name and
    its price do not expire at the same time.
-2. **Page** — `revalidate` per route. The listing more often than a token page.
+2. **Page** — `revalidate` per route. The listing and token pages every three
+   hours, the presets every twelve.
 3. **Edge** — Next emits `s-maxage` and `stale-while-revalidate` on ISR routes,
    so nobody waits for a regeneration.
 

@@ -8,7 +8,7 @@ describe("parseEnv", () => {
 
     expect(parsed.NEXT_PUBLIC_SITE_URL).toBe("http://localhost:3000");
     expect(parsed.ATLAS_TOKEN_COUNT).toBe(10);
-    expect(parsed.ATLAS_LISTING_REVALIDATE_SECONDS).toBe(600);
+    expect(parsed.ATLAS_LISTING_REVALIDATE_SECONDS).toBe(10_800);
   });
 
   it("treats a blank variable as unset, because .env.example ships blanks", () => {

@@ -59,6 +59,9 @@ HTML with the values in it for every prerendered route.
   | `/`       | prerendered, `x-nextjs-cache: HIT` | `s-maxage=600, stale-while-revalidate=31535400`           |
   | `/search` | per request                        | `private, no-cache, no-store, max-age=0, must-revalidate` |
 
+  (`/` moved to `s-maxage=10800` on 2026-12-28, to fit Vercel's ISR write
+  allowance.)
+
   So the URL that gets indexed and takes most of the traffic keeps the edge
   cache, and only a visitor who actually searches or reorders pays for a render.
   `/search` carries `robots: noindex, follow`: its variants are thin duplicates
